@@ -28,6 +28,7 @@
 
 # --- UPKEEP SETTINGS ---
 @OCfA_upkeep_per_military = 0.005
+@OCfA_strain_k = 0.001
 
 # --- LIMIT CLAMPS ---
 @OCfA_min_capacity = 100
@@ -185,6 +186,19 @@ OCfA_calculate_battalion_capacity_formula = {
 	add_to_variable = { var = OCfA_factory_mult value = modifier@OCfA_battalion_limit_factory_bonus }
 	multiply_variable = { var = OCfA_factory_points value = OCfA_factory_mult }
 
+	# Infrastructure Strain: each extra factory counts for less
+	IF = {
+		LIMIT = { has_game_rule = { rule = OCfA_strain_rule option = STRAIN_ON } }
+		set_variable = { var = OCfA_infra_strain value = OCfA_factory_points }
+		multiply_variable = { var = OCfA_infra_strain value = @OCfA_strain_k }
+		set_temp_variable = { var = OCfA_infra_divisor value = 1.0 }
+		add_to_temp_variable = { var = OCfA_infra_divisor value = OCfA_infra_strain }
+		divide_variable = { var = OCfA_factory_points value = OCfA_infra_divisor }
+	}
+	ELSE = {
+		set_variable = { var = OCfA_infra_strain value = 0 }
+	}
+
 	# Industry Factor Ratio (Scaling)
 	set_temp_variable = { var = OCfA_divisor value = OCfA_factory_points }
 	add_to_temp_variable = { var = OCfA_divisor value = OCfA_base_units }
@@ -213,25 +227,6 @@ OCfA_calculate_battalion_capacity_formula = {
 		subtract_from_variable = { var = OCfA_econ_efficiency_factor value = OCfA_current_cg_total }
 		clamp_variable = { var = OCfA_econ_efficiency_factor min = 0.0 max = 1.0 }
 		multiply_variable = { var = OCfA_calculated_battalion_capacity value = OCfA_econ_efficiency_factor }
-	}
-
-	# Infrastructure Strain Multiplier
-	IF = {
-		LIMIT = { has_game_rule = { rule = OCfA_strain_rule option = STRAIN_ON } }
-		set_variable = { var = OCfA_infra_strain value = num_of_military_factories }
-		multiply_variable = { var = OCfA_infra_strain value = @OCfA_upkeep_per_military }
-		multiply_variable = { var = OCfA_infra_strain value = OCfA_econ_efficiency_factor }
-		set_temp_variable = { var = OCfA_infra_divisor value = 1.0 }
-
-		IF = {
-			LIMIT = { check_variable = { var = OCfA_infra_strain value = 0 compare = less_than } }
-			set_variable = { var = OCfA_infra_strain value = 0 }
-		}
-		add_to_temp_variable = { var = OCfA_infra_divisor value = OCfA_infra_strain }
-		divide_variable = { var = OCfA_calculated_battalion_capacity value = OCfA_infra_divisor }
-	}
-	ELSE = {
-		set_variable = { var = OCfA_infra_strain value = 0 }
 	}
 
 	# --- STEP 4: FINAL ADJUSTMENTS & CLAMPING ---
